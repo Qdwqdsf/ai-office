@@ -1,0 +1,45 @@
+{
+  "lastUpdated": "2026-12-12T01:44:20.632048Z",
+  "agents": {
+    "along": {
+      "status": "idle",
+      "task": "得閒，等緊任務",
+      "updatedAt": "2026-12-12T01:44:20.632048Z"
+    },
+    "antigravity": {
+      "status": "idle",
+      "task": "得閒，等緊任務",
+      "updatedAt": "2026-12-12T01:44:20.632048Z"
+    },
+    "reviewer": {
+      "status": "idle",
+      "task": "得閒，等緊任務",
+      "updatedAt": "2026-12-12T01:44:20.632048Z"
+    },
+    "tester": {
+      "status": "idle",
+      "task": "得閒，等緊任務",
+      "updatedAt": "2026-12-12T01:44:20.632048Z"
+    },
+    "video": {
+      "status": "idle",
+      "task": "得閒，等緊任務",
+      "updatedAt": "2026-12-12T01:44:20.632048Z"
+    },
+    "researcher": {
+      "status": "idle",
+      "task": "得閒，等緊任務",
+      "updatedAt": "2026-12-12T01:44:20.632048Z"
+    },
+    "gemini": {
+      "status": "idle",
+      "task": "得閒，等緊任務",
+      "updatedAt": "2026-12-12T01:44:20.632048Z"
+    },
+    "Muse": {
+      "status": "idle",
+      "task": "得閒，等緊任務",
+      "updatedAt": "2026-12-12T01:44:20.632048Z"
+    }
+  }
+}
