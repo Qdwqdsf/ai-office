@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Office</title>
+<meta name="theme-color" content="#6d28d9">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--bg:#f4f4f8;--card:#fff;--text:#18181b;--muted:#71717a;--accent:#6d28d9;--accent2:#db2777;--border:#e4e4e7;--input:#fafafa}
+body.dark{--bg:#0f0f14;--card:#1a1a22;--text:#f4f4f5;--muted:#a1a1aa;--border:#2c2c38;--input:#12121a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--text);min-height:100dvh}
+header{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:14px 18px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
+header h1{font-size:20px;flex:1}
+header button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;font-size:15px}
+#layout{display:flex;max-width:1200px;margin:0 auto}
+nav{display:flex;flex-direction:column;gap:4px;padding:16px;width:190px;flex-shrink:0}
+nav button{text-align:left;background:none;border:0;padding:12px 14px;border-radius:12px;font-size:16px;color:var(--text);cursor:pointer}
+nav button.active{background:var(--accent);color:#fff;font-weight:700}
+main{flex:1;padding:16px;min-width:0;padding-bottom:90px}
+.page{display:none}.page.active{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}
+h2{font-size:19px;margin-bottom:10px}h3{font-size:16px;margin:12px 0 8px}
+textarea,input[type=text],input[type=password],select{width:100%;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:16px;font-family:inherit}
+textarea{min-height:220px;resize:vertical;line-height:1.6}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:11px 16px;font-size:15px;cursor:pointer;font-weight:600}
+.btn.secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.muted{color:var(--muted);font-size:14px;line-height:1.6}
+.gridwrap{overflow:auto;border:1px solid var(--border);border-radius:12px}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid var(--border);padding:0;min-width:86px}
+th{background:var(--input);padding:7px;font-size:13px;color:var(--muted)}
+td input{width:100%;border:0;background:transparent;color:var(--text);padding:9px;font-size:15px}
+td input:focus{outline:2px solid var(--accent);outline-offset:-2px}
+.task{display:flex;gap:10px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--border)}
+.task span{flex:1}.task.done span{text-decoration:line-through;color:var(--muted)}
+.task button{background:none;border:0;font-size:17px;cursor:pointer;color:var(--muted)}
+input[type=checkbox]{width:21px;height:21px;accent-color:var(--accent)}
+#chatlog{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.msg{max-width:85%;padding:11px 14px;border-radius:16px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.msg.me{align-self:flex-end;background:var(--accent);color:#fff}
+.msg.ai{align-self:flex-start;background:var(--input);border:1px solid var(--border)}
+.slide{border-left:5px solid var(--accent);padding:10px 14px;margin:10px 0;background:var(--input);border-radius:0 12px 12px 0}
+.slide b{font-size:17px}.slide li{margin:5px 0 5px 20px;line-height:1.5}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#18181b;color:#fff;padding:11px 18px;border-radius:99px;display:none;z-index:50;max-width:90vw;text-align:center}
+#scene{width:100%;height:min(62dvh,560px);border-radius:16px;overflow:hidden;position:relative;background:#1e1b2e;touch-action:none}
+#scene canvas{display:block}
+.bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#18181b;border-radius:12px;padding:5px 9px;font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.bubble small{display:block;font-weight:400;color:#52525b;font-size:11px}
+.agentcard{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--border);cursor:pointer}
+.dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+@media(max-width:760px){
+ nav{position:fixed;bottom:0;left:0;right:0;width:auto;flex-direction:row;justify-content:space-around;background:var(--card);border-top:1px solid var(--border);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:20}
+ nav button{flex:1;text-align:center;padding:9px 2px;font-size:12px}
+ nav button .ic{display:block;font-size:20px}
+ main{padding:12px;padding-bottom:96px}
+}
+@media(min-width:761px){nav button .ic{margin-right:8px}}
+</style>
+</head>
+<body>
+<header><span style="font-size:24px">🪄</span><h1>AI Office</h1>
+<button id="installBtn" style="display:none">⬇️ 安裝</button>
+<button id="themeBtn">🌙</button></header>
+<div id="layout">
+<nav id="nav"></nav>
+<main>
+<section class="page" id="page-office">
+ <div class="card" style="padding:10px"><div id="scene"></div>
+ <p class="muted" style="padding:8px 4px 2px">👆 拖動旋轉視角、碌輪/雙指縮放、撳員工睇詳情同派任務。<span id="simNote">狀態係真實嘅：Antigravity 開工/收工會自動更新，超過 3 分鐘冇更新就顯示得閒，唔會扮做嘢。你派任務嗰陣，對應員工會真係用 Gemini 做嘢。</span> <span id="statusUpdated" class="muted"></span></p></div>
+ <div class="card"><h2>👥 AI 員工</h2><div id="agentList"></div></div>
+ <div class="card" id="agentDetail" style="display:none"></div>
+</section>
+
+<section class="page" id="page-doc">
+ <div class="card"><h2>📄 文件</h2>
+ <input type="text" id="docTitle" placeholder="文件標題">
+ <div style="height:8px"></div>
+ <textarea id="docText" placeholder="喺度寫嘢……"></textarea>
+ <div class="row">
+  <button class="btn" onclick="aiDoc('rewrite')">✨ AI 改寫</button>
+  <button class="btn" onclick="aiDoc('continue')">➕ AI 續寫</button>
+  <button class="btn" onclick="aiDoc('summary')">📌 AI 摘要</button>
+  <button class="btn" onclick="aiDoc('translate')">🌐 AI 翻譯英文</button>
+  <button class="btn secondary" onclick="downloadDoc()">⬇️ 下載 .txt</button>
+ </div>
+ <p class="muted" id="docCount"></p>
+ <div id="docResult"></div></div>
+</section>
+
+<section class="page" id="page-sheet">
+ <div class="card"><h2>📊 試算表</h2>
+ <p class="muted">格仔可以入數字、文字，或者公式：<b>=SUM(A1:A5)</b>、<b>=AVERAGE(A1:A5)</b>、<b>=A1+B1</b>、<b>=A1*2</b>。撳格仔睇原始內容，離開格仔自動計。</p>
+ <div style="height:10px"></div>
+ <div class="gridwrap"><table id="sheet"></table></div>
+ <div class="row"><button class="btn secondary" onclick="clearSheet()">🗑 清空試算表</button></div>
+ </div>
+</section>
+
+<section class="page" id="page-slides">
+ <div class="card"><h2>🎞 簡報大綱</h2>
+ <input type="text" id="slideTopic" placeholder="簡報主題，例如：香港環保回收">
+ <div class="row">
+  <select id="slidePages" style="width:auto"><option value="5">5 頁</option><option value="8" selected>8 頁</option><option value="12">12 頁</option></select>
+  <button class="btn" onclick="aiSlides()">✨ AI 生成大綱</button>
+  <button class="btn secondary" onclick="addSlide()">➕ 加一頁</button>
+ </div>
+ <div id="slides"></div>
+ </div>
+</section>
+
+<section class="page" id="page-chat">
+ <div class="card"><h2>🤖 AI 助手</h2>
+ <div id="chatlog"></div>
+ <textarea id="chatInput" style="min-height:70px" placeholder="問 AI 任何嘢……"></textarea>
+ <div class="row"><button class="btn" onclick="sendChat()">傳送</button>
+ <button class="btn secondary" onclick="clearChat()">清除對話</button></div>
+ </div>
+</section>
+
+<section class="page" id="page-tasks">
+ <div class="card"><h2>✅ 任務清單</h2>
+ <div class="row"><input type="text" id="taskInput" placeholder="新任務……" style="flex:1;width:auto">
+ <button class="btn" onclick="addTask()">加入</button></div>
+ <div id="tasks"></div>
+ <p class="muted" id="taskStat"></p></div>
+</section>
+
+<section class="page" id="page-notes">
+ <div class="card"><h2>📝 筆記</h2>
+ <textarea id="notes" placeholder="隨手記低嘢，自動儲存……"></textarea>
+ <p class="muted">自動儲存喺呢部裝置，離線都開到。</p></div>
+</section>
+
+<section class="page" id="page-settings">
+ <div class="card"><h2>⚙️ 設定</h2>
+ <h3>Gemini API Key</h3>
+ <p class="muted">AI 功能要用你自己嘅免費 Gemini API key。去 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> 登入 Google 帳戶，撳「Create API key」就攞到，貼喺下面。Key 只會存喺呢部裝置，唔會上傳去其他地方。</p>
+ <div style="height:8px"></div>
+ <input type="password" id="apiKey" placeholder="貼上 Gemini API key">
+ <div class="row"><button class="btn" onclick="saveKey()">儲存 Key</button>
+ <button class="btn secondary" onclick="testKey()">測試連接</button></div>
+ <p class="muted" id="keyStatus"></p>
+ <h3>安裝 App</h3>
+ <p class="muted">iPhone：Safari 開呢頁 → 分享掣 →「加入主畫面」。<br>電腦：Chrome / Edge 網址列右邊嘅安裝圖示，或者上面嘅「安裝」掣。</p>
+ <h3>資料</h3>
+ <div class="row"><button class="btn secondary" onclick="exportAll()">⬇️ 匯出全部資料</button>
+ <button class="btn secondary" onclick="if(confirm('確定清除全部資料？')){localStorage.clear();location.reload()}">🗑 清除全部資料</button></div>
+ </div>
+</section>
+</main>
+</div>
+<div id="toast"></div>
+<script src="three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('aio_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){localStorage.setItem('aio_'+k,JSON.stringify(v))}};
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200)}
+// theme
+if(store.get('dark',false))document.body.classList.add('dark');
+$('themeBtn').onclick=()=>{document.body.classList.toggle('dark');store.set('dark',document.body.classList.contains('dark'))};
+// nav
+const pages=[['office','🏢','辦公室'],['doc','📄','文件'],['sheet','📊','試算表'],['slides','🎞','簡報'],['chat','🤖','AI 助手'],['tasks','✅','任務'],['notes','📝','筆記'],['settings','⚙️','設定']];
+$('nav').innerHTML=pages.map(p=>`<button data-p="${p[0]}"><span class="ic">${p[1]}</span>${p[2]}</button>`).join('');
+function show(id){document.querySelectorAll('.page').forEach(e=>e.classList.toggle('active',e.id==='page-'+id));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.p===id));store.set('page',id)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.p));
+show(store.get('page','office'));
+// install prompt
+let deferred=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').style.display='block'});
+$('installBtn').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$('installBtn').style.display='none'}};
+// ---- Gemini ----
+const MODEL='gemini-3.8-flash';
+function getKey(){return store.get('key','')}
+async function gemini(prompt){
+ const key=getKey();
+ if(!key){toast('未設定 Gemini API key，去「設定」貼返先啦');show('settings');throw new Error('nokey')}
+ const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(key)}`,
+  {method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
+ const d=await r.json();
+ if(!r.ok)throw new Error((d.error&&d.error.message)||('HTTP '+r.status));
+ const t=d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts.map(p=>p.text||'').join('');
+ if(!t)throw new Error('AI 冇回覆，可能俾安全過濾擋咗');
+ return t;
+}
+// ---- doc ----
+$('docTitle').value=store.get('docTitle','');$('docText').value=store.get('docText','');
+function docCount(){$('docCount').textContent='字數：'+$('docText').value.length}
+$('docTitle').oninput=e=>store.set('docTitle',e.target.value);
+$('docText').oninput=e=>{store.set('docText',e.target.value);docCount()};docCount();
+async function aiDoc(kind){
+ const text=$('docText').value.trim();if(!text){toast('先寫啲內容啦');return}
+ const prompts={rewrite:'將下面文字改寫得更通順、更專業，保留原意，用書面廣東話（zh-HK）。只輸出改寫後嘅文字：\n\n',
+  continue:'續寫下面文章，風格一致，用書面廣東話。只輸出續寫嘅部分：\n\n',
+  summary:'將下面文字摘要成重點，用書面廣東話，列點輸出：\n\n',
+  translate:'將下面文字翻譯做自然嘅英文。只輸出譯文：\n\n'};
+ $('docResult').innerHTML='<p class="muted">AI 諗緊……</p>';
+ try{const out=await gemini(prompts[kind]+text);
+  $('docResult').innerHTML=`<h3>AI 結果</h3><div class="card" style="white-space:pre-wrap;line-height:1.7">${escapeHtml(out)}</div>
+  <div class="row"><button class="btn" onclick="applyDoc()">套用到文件</button></div>`;
+  window._aiOut=out;window._aiKind=kind;
+ }catch(e){if(e.message!=='nokey')$('docResult').innerHTML='<p class="muted">出錯：'+escapeHtml(e.message)+'</p>';else $('docResult').innerHTML=''}
+}
+function applyDoc(){if(window._aiKind==='continue')$('docText').value+='\n'+window._aiOut;else $('docText').value=window._aiOut;
+ store.set('docText',$('docText').value);docCount();toast('已套用')}
+function downloadDoc(){const blob=new Blob([$('docTitle').value+'\n\n'+$('docText').value],{type:'text/plain'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=($('docTitle').value||'文件')+'.txt';a.click()}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+// ---- sheet ----
+const ROWS=15,COLS=6;let sheetData=store.get('sheet',{});
+function colName(c){return String.fromCharCode(65+c)}
+function buildSheet(){let h='<tr><th></th>'+Array.from({length:COLS},(_,c)=>`<th>${colName(c)}</th>`).join('')+'</tr>';
+ for(let r=0;r<ROWS;r++){h+=`<tr><th>${r+1}</th>`;
+  for(let c=0;c<COLS;c++){const id=colName(c)+(r+1);h+=`<td><input data-id="${id}" value="${escapeHtml(display(id))}"></td>`}
+  h+='</tr>'}
+ $('sheet').innerHTML=h;
+ document.querySelectorAll('#sheet input').forEach(inp=>{
+  inp.onfocus=()=>{inp.value=sheetData[inp.dataset.id]||''};
+  inp.onblur=()=>{sheetData[inp.dataset.id]=inp.value.trim();store.set('sheet',sheetData);refreshSheet()};
+  inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()}})}
+function cellVal(id,seen){const raw=(sheetData[id]||'').trim();if(!raw)return 0;
+ if(raw.startsWith('='))return evalFormula(raw.slice(1),seen);
+ const n=parseFloat(raw);return isNaN(n)?0:n}
+function evalFormula(f,seen){seen=seen||new Set();
+ f=f.toUpperCase().replace(/\s+/g,'');
+ const range=/^([A-Z])(\d+):([A-Z])(\d+)$/;
+ const fn=f.match(/^(SUM|AVERAGE)\((.+)\)$/);
+ if(fn){const m=fn[2].match(range);let vals=[];
+  if(m){for(let c=m[1].charCodeAt(0);c<=m[3].charCodeAt(0);c++)
+   for(let r=+m[2];r<=+m[4];r++)vals.push(cellVal(String.fromCharCode(c)+r,seen))}
+  else vals=fn[2].split(',').map(x=>/^[A-Z]\d+$/.test(x)?cellVal(x,seen):parseFloat(x)||0);
+  const sum=vals.reduce((a,b)=>a+b,0);
+  return fn[1]==='SUM'?sum:(vals.length?sum/vals.length:0)}
+ if(!/^[A-Z0-9+\-*/().]+$/.test(f))return NaN;
+ const expr=f.replace(/[A-Z]\d+/g,id=>{if(seen.has(id))return '0';seen.add(id);return '('+cellVal(id,seen)+')'});
+ try{return Function('"use strict";return('+expr+')')()}catch(e){return NaN}}
+function display(id){const raw=(sheetData[id]||'').trim();
+ if(raw.startsWith('=')){const v=evalFormula(raw.slice(1));return isNaN(v)?'#錯誤':String(Math.round(v*10000)/10000)}
+ return raw}
+function refreshSheet(){document.querySelectorAll('#sheet input').forEach(inp=>{if(document.activeElement!==inp)inp.value=display(inp.dataset.id)})}
+function clearSheet(){if(confirm('清空試算表？')){sheetData={};store.set('sheet',sheetData);buildSheet()}}
+buildSheet();
+// ---- slides ----
+let slides=store.get('slides',[]);
+function renderSlides(){$('slides').innerHTML=slides.map((s,i)=>`<div class="slide"><b>${i+1}. ${escapeHtml(s.title)}</b>
+ <ul>${s.points.map(p=>`<li>${escapeHtml(p)}</li>`).join('')}</ul>
+ <div class="row"><button class="btn secondary" onclick="delSlide(${i})">刪除呢頁</button></div></div>`).join('')
+ ||'<p class="muted">未有簡報，入主題撳 AI 生成，或者自己加頁。</p>'}
+function addSlide(){const t=prompt('呢頁標題');if(!t)return;const pts=prompt('重點（用「；」分隔）','')||'';
+ slides.push({title:t,points:pts.split(/[；;]/).map(x=>x.trim()).filter(Boolean)});store.set('slides',slides);renderSlides()}
+function delSlide(i){slides.splice(i,1);store.set('slides',slides);renderSlides()}
+async function aiSlides(){const topic=$('slideTopic').value.trim();if(!topic){toast('先入簡報主題');return}
+ $('slides').innerHTML='<p class="muted">AI 生成緊……</p>';
+ try{const out=await gemini(`幫我整一個 ${$('slidePages').value} 頁簡報大綱，主題：「${topic}」。用書面廣東話。只輸出 JSON 陣列，格式：[{"title":"頁標題","points":["重點1","重點2","重點3"]}]，唔好有其他文字。`);
+  const m=out.match(/\[[\s\S]*\]/);slides=JSON.parse(m?m[0]:out);store.set('slides',slides);renderSlides();
+ }catch(e){if(e.message!=='nokey')toast('出錯：'+e.message);renderSlides()}}
+renderSlides();
+// ---- chat ----
+let chat=store.get('chat',[]);
+function renderChat(){$('chatlog').innerHTML=chat.map(m=>`<div class="msg ${m.role==='me'?'me':'ai'}">${escapeHtml(m.text)}</div>`).join('')
+ ||'<p class="muted">同 AI 助手傾偈啦，佢會用書面廣東話答你。</p>';
+ window.scrollTo(0,document.body.scrollHeight)}
+async function sendChat(){const t=$('chatInput').value.trim();if(!t)return;
+ chat.push({role:'me',text:t});$('chatInput').value='';renderChat();
+ const history=chat.slice(-10).map(m=>(m.role==='me'?'用戶：':'AI：')+m.text).join('\n');
+ try{const out=await gemini('你係 AI Office 助手，用書面廣東話（zh-HK）回答，簡單直接。\n\n'+history+'\nAI：');
+  chat.push({role:'ai',text:out.trim()});
+ }catch(e){if(e.message!=='nokey')chat.push({role:'ai',text:'出錯：'+e.message})}
+ store.set('chat',chat.slice(-50));renderChat()}
+function clearChat(){chat=[];store.set('chat',chat);renderChat()}
+renderChat();
+// ---- tasks ----
+let tasks=store.get('tasks',[]);
+function renderTasks(){$('tasks').innerHTML=tasks.map((t,i)=>`<div class="task ${t.done?'done':''}">
+ <input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${i})"><span>${escapeHtml(t.text)}</span>
+ <button onclick="delTask(${i})">🗑</button></div>`).join('')||'<p class="muted">未有任務，加一個啦。</p>';
+ $('taskStat').textContent=`完成 ${tasks.filter(t=>t.done).length} / ${tasks.length}`}
+function addTask(){const t=$('taskInput').value.trim();if(!t)return;tasks.push({text:t,done:false});
+ $('taskInput').value='';store.set('tasks',tasks);renderTasks()}
+$('taskInput').onkeydown=e=>{if(e.key==='Enter')addTask()};
+function toggleTask(i){tasks[i].done=!tasks[i].done;store.set('tasks',tasks);renderTasks()}
+function delTask(i){tasks.splice(i,1);store.set('tasks',tasks);renderTasks()}
+renderTasks();
+// ---- notes ----
+$('notes').value=store.get('notes','');
+$('notes').oninput=e=>store.set('notes',e.target.value);
+// ---- settings ----
+$('apiKey').value=getKey();
+function saveKey(){store.set('key',$('apiKey').value.trim());$('keyStatus').textContent='已儲存 ✅';toast('Key 已儲存')}
+async function testKey(){saveKey();$('keyStatus').textContent='測試緊……';
+ try{const out=await gemini('只回覆兩個字：成功');$('keyStatus').textContent='連接成功 ✅ AI 回覆：'+out.trim()}
+ catch(e){$('keyStatus').textContent='連接失敗：'+e.message}}
+function exportAll(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
+ if(k.startsWith('aio_')&&k!=='aio_key')data[k]=localStorage.getItem(k)}
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ai-office-backup.json';a.click()}
+// ---- 3D Office ----
+const AGENTS=[
+ {id:'along',name:'阿朗',role:'主腦 / 總指揮',color:0xf97316,emoji:'🧡',desc:'統籌全部任務，派工俾其他員工。'},
+ {id:'antigravity',name:'Antigravity',role:'寫 Code / 執行',color:0x38bdf8,emoji:'🚀',desc:'喺雲端電腦寫 code、整影片、跑工具。'},
+ {id:'reviewer',name:'審查員',role:'Antigravity 分身',color:0x3b82f6,emoji:'🔍',desc:'審查 code，搵 bug 同安全問題。'},
+ {id:'tester',name:'測試員',role:'Antigravity 分身',color:0x22c55e,emoji:'🧪',desc:'跑測試，驗證改動真係 work。'},
+ {id:'video',name:'影片檢查員',role:'Antigravity 分身',color:0xec4899,emoji:'🎬',desc:'抽 frame 檢查影片畫面同字幕。'},
+ {id:'researcher',name:'研究員',role:'Antigravity 分身',color:0xa855f7,emoji:'📚',desc:'上網查資料，核實數字同價格。'},
+ {id:'gemini',name:'Gemini',role:'寫作 / 配音',color:0x06b6d4,emoji:'✨',desc:'廣東話寫作、改寫、TTS 配音。'},
+ {id:'Muse',name:'Muse',role:'深度思考',color:0xeab308,emoji:'🧠',desc:'卡關時俾第二意見，長文寫作。'},
+];
+let agentState={};
+let localReal={}; // 派任務期間嘅真實狀態（等 Gemini 回覆）
+AGENTS.forEach(a=>{agentState[a.id]={status:'idle',task:'得閒，等緊任務',updatedAt:0}});
+function applyStatus(data){
+ const now=Date.now();
+ const last=data&&data.lastUpdated?Date.parse(data.lastUpdated):0;
+ const fresh=last&&(now-last)<180000;
+ AGENTS.forEach(a=>{
+  if(localReal[a.id]&&now<localReal[a.id].until){agentState[a.id]=localReal[a.id];return}
+  const r=fresh&&data.agents?data.agents[a.id]:null;
+  if(r&&r.status==='working'&&r.updatedAt&&(now-Date.parse(r.updatedAt))<180000){
+   agentState[a.id]={status:'working',task:r.task||'做緊嘢',updatedAt:Date.parse(r.updatedAt)};
+  }else{
+   agentState[a.id]={status:'idle',task:fresh?'得閒，等緊任務':'得閒（冇收到狀態更新）',updatedAt:last};
+  }});
+ const el=$('statusUpdated');
+ if(el)el.textContent=last?('狀態更新：'+new Date(last).toLocaleTimeString('zh-HK',{hour:'2-digit',minute:'2-digit',second:'2-digit'})):'未收到狀態更新';
+ renderAgentList();
+ if(selectedAgent)selectAgentKeep(selectedAgent);
+}
+async function pollStatus(){
+ try{
+  const r=await fetch('status.json?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  applyStatus(await r.json());
+ }catch(e){applyStatus(null)}
+}
+const STATUS_TXT={working:['做緊嘢','#22c55e'],idle:['得閒','#eab308'],sleep:['瞓覺','#94a3b8']};
+function renderAgentList(){
+ $('agentList').innerHTML=AGENTS.map(a=>{const s=agentState[a.id];
+  return `<div class="agentcard" onclick="selectAgent('${a.id}')">
+   <span style="font-size:24px">${a.emoji}</span>
+   <span style="flex:1"><b>${a.name}</b> <span class="muted">${a.role}</span><br>
+   <span class="muted">${escapeHtml(s.task)}</span></span>
+   <span class="dot" style="background:${STATUS_TXT[s.status][1]}"></span>
+   <span class="muted">${STATUS_TXT[s.status][0]}</span></div>`}).join('');
+}
+let selectedAgent=null;
+function selectAgent(id){selectedAgent=id;const a=AGENTS.find(x=>x.id===id),s=agentState[id];
+ const d=$('agentDetail');d.style.display='block';
+ d.innerHTML=`<h2>${a.emoji} ${a.name}</h2><p class="muted">${a.role} — ${a.desc}</p>
+ <p style="margin:8px 0">狀態：<b>${STATUS_TXT[s.status][0]}</b> · ${escapeHtml(s.task)}</p>
+ <div class="row"><input type="text" id="assignInput" placeholder="派任務俾${a.name}，例如：幫我諗三個影片標題" style="flex:1;width:auto">
+ <button class="btn" onclick="assignTask()">派任務</button></div>
+ <div id="assignResult"></div>`;
+ d.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function assignTask(){const t=$('assignInput').value.trim();if(!t){toast('先寫任務內容');return}
+ const a=AGENTS.find(x=>x.id===selectedAgent);
+ localReal[a.id]={status:'working',task:'做緊你派嘅任務…',until:Date.now()+300000};agentState[a.id]=localReal[a.id];renderAgentList();
+ $('assignResult').innerHTML='<p class="muted">'+a.name+' 做緊……</p>';
+ try{const out=await gemini(`你係 AI 辦公室員工「${a.name}」（${a.role}：${a.desc}）。用戶派咗個任務俾你，用書面廣東話完成佢，簡單直接：\n\n${t}`);
+  $('assignResult').innerHTML=`<h3>${a.emoji} ${a.name} 完成咗 ✅</h3><div class="card" style="white-space:pre-wrap;line-height:1.7">${escapeHtml(out.trim())}</div>`;
+  delete localReal[a.id];agentState[a.id]={status:'idle',task:'啱啱完成任務',updatedAt:Date.now()};renderAgentList();
+ }catch(e){$('assignResult').innerHTML=e.message==='nokey'?'':'<p class="muted">出錯：'+escapeHtml(e.message)+'</p>';
+  delete localReal[a.id];agentState[a.id]={status:'idle',task:'得閒，等緊任務',updatedAt:Date.now()};renderAgentList()}
+ selectAgentKeep(a.id);
+}
+function selectAgentKeep(id){const s=agentState[id];
+ const el=$('agentDetail');if(el&&selectedAgent===id){/* status line refresh only */
+  const p=el.querySelector('p[style]');if(p)p.innerHTML=`狀態：<b>${STATUS_TXT[s.status][0]}</b> · ${escapeHtml(s.task)}`}}
+renderAgentList();pollStatus();setInterval(pollStatus,15000);
+
+// Three.js scene
+(function(){
+ if(typeof THREE==='undefined'){$('scene').innerHTML='<p style="color:#fff;padding:20px">3D 載入唔到，請檢查網絡後重新整理。</p>';return}
+ const wrap=$('scene');
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x1e1b2e);
+ scene.fog=new THREE.Fog(0x1e1b2e,18,34);
+ const camera=new THREE.PerspectiveCamera(50,wrap.clientWidth/wrap.clientHeight,0.1,100);
+ let theta=0.6,phi=0.95,dist=15;
+ function camPos(){camera.position.set(dist*Math.sin(phi)*Math.sin(theta),dist*Math.cos(phi)+2,dist*Math.sin(phi)*Math.cos(theta));camera.lookAt(0,0.8,0)}
+ camPos();
+ const renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ renderer.setSize(wrap.clientWidth,wrap.clientHeight);
+ wrap.appendChild(renderer.domElement);
+ scene.add(new THREE.AmbientLight(0xffffff,0.75));
+ const sun=new THREE.DirectionalLight(0xfff2d9,0.9);sun.position.set(6,10,4);scene.add(sun);
+ const mat=c=>new THREE.MeshLambertMaterial({color:c});
+ // floor + rug + walls
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(16,0.2,12),mat(0x3f3a5c));floor.position.y=-0.1;scene.add(floor);
+ const rug=new THREE.Mesh(new THREE.BoxGeometry(10,0.06,6),mat(0x6d28d9));rug.position.y=0.03;scene.add(rug);
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(16,5,0.2),mat(0x2a2645));wall.position.set(0,2.5,-6);scene.add(wall);
+ // windows on back wall
+ for(let i=-1;i<=1;i++){const win=new THREE.Mesh(new THREE.BoxGeometry(3,2.2,0.1),
+   new THREE.MeshBasicMaterial({color:0x7dd3fc}));win.position.set(i*4.6,3,-5.85);scene.add(win)}
+ // plants
+ [[-7,-5],[7,-5],[-7,4.5],[7,4.5]].forEach(p=>{
+  const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.26,0.5,10),mat(0xb45309));
+  pot.position.set(p[0],0.25,p[1]);scene.add(pot);
+  const leaf=new THREE.Mesh(new THREE.SphereGeometry(0.55,10,8),mat(0x22c55e));
+  leaf.position.set(p[0],1.05,p[1]);scene.add(leaf)});
+ const spots=[[-4.8,-2.6],[-1.6,-2.6],[1.6,-2.6],[4.8,-2.6],[-4.8,1.6],[-1.6,1.6],[1.6,1.6],[4.8,1.6]];
+ const chars={};
+ AGENTS.forEach((a,i)=>{
+  const [x,z]=spots[i];const g=new THREE.Group();g.position.set(x,0,z);
+  // desk
+  const desk=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.12,1),mat(0x8b5e34));desk.position.set(0,0.85,0.55);g.add(desk);
+  [[-1,0.15],[1,0.15],[-1,0.95],[1,0.95]].forEach(l=>{
+   const leg=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.85,0.1),mat(0x6b4423));
+   leg.position.set(l[0],0.42,l[1]);g.add(leg)});
+  // monitor
+  const mon=new THREE.Mesh(new THREE.BoxGeometry(1.05,0.65,0.07),mat(0x111827));mon.position.set(0,1.35,0.85);g.add(mon);
+  const screen=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.55,0.02),
+    new THREE.MeshBasicMaterial({color:a.color}));screen.position.set(0,1.35,0.81);g.add(screen);
+  const kb=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.05,0.32),mat(0xe5e7eb));kb.position.set(0,0.94,0.42);g.add(kb);
+  // chair
+  const chair=new THREE.Mesh(new THREE.BoxGeometry(0.75,0.1,0.75),mat(0x374151));chair.position.set(0,0.55,-0.35);g.add(chair);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(0.75,0.85,0.1),mat(0x374151));back.position.set(0,1.05,-0.72);g.add(back);
+  // character (low-poly cute)
+  const body=new THREE.Group();body.position.set(0,0.6,-0.3);
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.30,0.38,0.75,12),mat(a.color));torso.position.y=0.38;body.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.34,16,14),mat(0xffd9b3));head.position.y=1.08;body.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(0.355,16,10,0,Math.PI*2,0,Math.PI*0.45),mat(0x292524));hair.position.y=1.12;body.add(hair);
+  [-0.12,0.12].forEach(ex=>{const eye=new THREE.Mesh(new THREE.SphereGeometry(0.045,8,8),mat(0x111827));
+   eye.position.set(ex,1.1,0.31);body.add(eye)});
+  const arms=[];
+  [-1,1].forEach(side=>{const arm=new THREE.Group();arm.position.set(side*0.36,0.68,0);
+   const m=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.08,0.55,8),mat(a.color));
+   m.position.y=-0.24;arm.add(m);arm.rotation.x=-0.9;body.add(arm);arms.push(arm)});
+  g.add(body);
+  // coffee cup
+  const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.07,0.16,10),mat(0xffffff));
+  cup.position.set(0.85,0.99,0.45);g.add(cup);
+  scene.add(g);
+  // bubble
+  const bubble=document.createElement('div');bubble.className='bubble';wrap.appendChild(bubble);
+  chars[a.id]={g,body,head,arms,screen,bubble,baseX:x,baseZ:z,phase:Math.random()*10};
+ });
+ // interaction: drag rotate, wheel/pinch zoom, click select
+ let dragging=false,px=0,py=0,moved=0,pinchD=0;
+ const el=renderer.domElement;
+ el.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;moved=0;el.setPointerCapture(e.pointerId)});
+ el.addEventListener('pointermove',e=>{if(!dragging)return;
+  const dx=e.clientX-px,dy=e.clientY-py;moved+=Math.abs(dx)+Math.abs(dy);
+  theta-=dx*0.006;phi=Math.max(0.35,Math.min(1.35,phi-dy*0.005));px=e.clientX;py=e.clientY;camPos()});
+ el.addEventListener('pointerup',e=>{dragging=false;
+  if(moved<6){ // tap: raycast
+   const r=el.getBoundingClientRect();
+   const mouse=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+   const rc=new THREE.Raycaster();rc.setFromCamera(mouse,camera);
+   let best=null,bd=1e9;
+   AGENTS.forEach(a=>{const c=chars[a.id];const p=new THREE.Vector3();
+    c.body.getWorldPosition(p);p.y+=1;const d=rc.ray.distanceToPoint(p);
+    if(d<bd){bd=d;best=a.id}});
+   if(best&&bd<1.4)selectAgent(best);
+  }});
+ el.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(8,Math.min(22,dist+e.deltaY*0.02));camPos()},{passive:false});
+ el.addEventListener('touchmove',e=>{if(e.touches.length===2){
+  const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  if(pinchD)dist=Math.max(8,Math.min(22,dist-(d-pinchD)*0.05));
+  pinchD=d;camPos()}},{passive:true});
+ el.addEventListener('touchend',()=>pinchD=0);
+ function resize(){const w=wrap.clientWidth,h=wrap.clientHeight;
+  camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+ window.addEventListener('resize',resize);
+ const clock=new THREE.Clock();
+ function animate(){requestAnimationFrame(animate);
+  const t=clock.getElapsedTime();
+  AGENTS.forEach(a=>{const c=chars[a.id],s=agentState[a.id];
+   if(s.status==='working'){
+    c.body.position.y=0.6+Math.sin(t*6+c.phase)*0.02;
+    c.body.rotation.x=0.08;c.head.rotation.z=0;
+    c.arms[0].rotation.x=-0.9+Math.sin(t*14+c.phase)*0.35;
+    c.arms[1].rotation.x=-0.9+Math.cos(t*14+c.phase)*0.35;
+    c.screen.material.color.setHex(a.color).offsetHSL(0,0,Math.sin(t*8)*0.08);
+   }else if(s.status==='idle'){
+    c.body.position.y=0.6+Math.sin(t*2+c.phase)*0.03;
+    c.body.rotation.x=0;c.head.rotation.z=Math.sin(t*1.5+c.phase)*0.12;
+    c.arms[0].rotation.x=-0.4;c.arms[1].rotation.x=-1.6+Math.sin(t*2+c.phase)*0.15; // coffee sip
+   }else{ // sleep: head down
+    c.body.position.y=0.58;c.body.rotation.x=0.35;c.head.rotation.z=0.25;
+    c.arms[0].rotation.x=-0.2;c.arms[1].rotation.x=-0.2;
+    c.screen.material.color.setHex(0x1f2937);
+   }
+   // bubble projection
+   const p=new THREE.Vector3();c.body.getWorldPosition(p);p.y+=2.05;p.project(camera);
+   const w=wrap.clientWidth,h=wrap.clientHeight;
+   c.bubble.style.left=((p.x*0.5+0.5)*w)+'px';
+   c.bubble.style.top=((-p.y*0.5+0.5)*h)+'px';
+   c.bubble.style.display=p.z<1?'block':'none';
+   const label=`${a.emoji} ${a.name}<small>${escapeHtml(s.task)}</small>`;
+   if(c.bubble.innerHTML!==label)c.bubble.innerHTML=label;
+  });
+  renderer.render(scene,camera);
+ }
+ resize();animate();
+})();
+
+// service worker
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
