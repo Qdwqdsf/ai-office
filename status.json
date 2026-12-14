@@ -1,45 +1,45 @@
 {
-  "lastUpdated": "2026-12-13T23:56:32.655943Z",
+  "lastUpdated": "2026-12-14T02:04:39.074154Z",
   "agents": {
     "along": {
       "status": "idle",
       "task": "得閒，等緊任務",
-      "updatedAt": "2026-12-13T23:56:32.655943Z"
+      "updatedAt": "2026-12-14T02:04:39.074154Z"
     },
     "antigravity": {
-      "status": "idle",
-      "task": "得閒，等緊任務",
-      "updatedAt": "2026-12-13T23:56:32.655943Z"
+      "status": "working",
+      "task": "做緊嘢（gemini-4-neon-high）",
+      "updatedAt": "2026-12-14T02:04:39.074154Z"
     },
     "reviewer": {
       "status": "idle",
       "task": "得閒，等緊任務",
-      "updatedAt": "2026-12-13T23:56:32.655943Z"
+      "updatedAt": "2026-12-14T02:04:39.074154Z"
     },
     "tester": {
       "status": "idle",
       "task": "得閒，等緊任務",
-      "updatedAt": "2026-12-13T23:56:32.655943Z"
+      "updatedAt": "2026-12-14T02:04:39.074154Z"
     },
     "video": {
       "status": "idle",
       "task": "得閒，等緊任務",
-      "updatedAt": "2026-12-13T23:56:32.655943Z"
+      "updatedAt": "2026-12-14T02:04:39.074154Z"
     },
     "researcher": {
       "status": "idle",
       "task": "得閒，等緊任務",
-      "updatedAt": "2026-12-13T23:56:32.655943Z"
+      "updatedAt": "2026-12-14T02:04:39.074154Z"
     },
     "gemini": {
       "status": "idle",
       "task": "得閒，等緊任務",
-      "updatedAt": "2026-12-13T23:56:32.655943Z"
+      "updatedAt": "2026-12-14T02:04:39.074154Z"
     },
     "Muse": {
       "status": "idle",
       "task": "得閒，等緊任務",
-      "updatedAt": "2026-12-13T23:56:32.655943Z"
+      "updatedAt": "2026-12-14T02:04:39.074154Z"
     }
   }
 }
